@@ -6,6 +6,24 @@ term-apply is a custom SSH server used by candidates to submit their resumes
 
 term-apply is maintained and distriubuted as a [nix package](https://github.com/Nebulaworks/nix-garage/blob/master/pkgs/term-apply/default.nix) and [container](https://hub.docker.com/r/nebulaworks/term-apply).
 
+## Applying
+
+Applicants connect with an SSH key registered on their GitHub account, using their GitHub username:
+
+```
+ssh <github-username>@<host> -p 23234
+```
+
+Resumes (PDF, 10MB max) are uploaded over SFTP. Any file name works; it is stored as `<github-username>-resume.pdf`:
+
+```
+scp -P 23234 resume.pdf <github-username>@<host>:
+# or
+sftp -P 23234 <github-username>@<host> <<< 'put resume.pdf'
+```
+
+> OpenSSH 9.0 and newer use the SFTP protocol for `scp` by default. The legacy SCP protocol (`scp -O`) is not supported.
+
 ## DynamoDB
 
 term-apply leverages DynamoDB for data storage and retrieval. The general schema for each applicant is as follows:
@@ -32,7 +50,7 @@ term-apply leverages DynamoDB for data storage and retrieval. The general schema
 
 ## Development
 
-These instructions recommend using `nix-shell`. If you choose not to, please make sure you have a functional `go 1.17` installation and the `make` command installed.
+These instructions recommend using `nix-shell`. If you choose not to, please make sure you have a functional `go 1.26` (or newer) installation and the `make` command installed.
 
 1. You will need access to an S3 bucket and prefix(es) with the following object permissions.
 

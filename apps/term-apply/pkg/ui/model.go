@@ -4,8 +4,8 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/charmbracelet/bubbles/textinput"
-	tea "github.com/charmbracelet/bubbletea"
+	"charm.land/bubbles/v2/textinput"
+	tea "charm.land/bubbletea/v2"
 	"github.com/nebulaworks/orion/apps/term-apply/pkg/applicant"
 )
 
@@ -14,7 +14,7 @@ type Model struct {
 	choice     int
 	checkBoxes []string
 	inputs     []textinput.Model
-	cursorMode textinput.CursorMode
+	cursorMode cursorMode
 	Submitted  bool
 	sub        chan responseMsg // where we'll receive activity notifications
 	response   string
@@ -38,15 +38,13 @@ func InitialModel(am *applicant.ApplicantManager, user string) Model {
 	var t textinput.Model
 	for i := range m.inputs {
 		t = textinput.New()
-		t.CursorStyle = cursorStyle
+		t.SetStyles(inputStyles())
 		t.CharLimit = 32
 
 		switch i {
 		case 0:
 			t.Placeholder = "Full Name"
 			t.Focus()
-			t.PromptStyle = focusedStyle
-			t.TextStyle = focusedStyle
 		case 1:
 			t.Placeholder = "Email"
 			t.CharLimit = 64
@@ -79,15 +77,11 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 
 		// Change cursor mode
 		case "ctrl+r":
-			m.cursorMode++
-			if m.cursorMode > textinput.CursorHide {
-				m.cursorMode = textinput.CursorBlink
-			}
-			cmds := make([]tea.Cmd, len(m.inputs))
+			m.cursorMode = m.cursorMode.next()
 			for i := range m.inputs {
-				cmds[i] = m.inputs[i].SetCursorMode(m.cursorMode)
+				m.cursorMode.apply(&m.inputs[i])
 			}
-			return m, tea.Batch(cmds...)
+			return m, textinput.Blink
 
 		// Set focus to next input
 		case "tab", "shift+tab", "enter", "up", "down":
@@ -130,17 +124,13 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 				if i == m.focusIndex && i < 2 {
 					// if re-editing info
 					m.Submitted = false
-					// Set focused state
+					// Set focused state; the input switches to its
+					// Styles.Focused itself.
 					cmds[i] = m.inputs[i].Focus()
-					m.inputs[i].PromptStyle = focusedStyle
-					m.inputs[i].TextStyle = focusedStyle
 					continue
 				} else if i < 2 {
-
 					// Remove focused state
 					m.inputs[i].Blur()
-					m.inputs[i].PromptStyle = noStyle
-					m.inputs[i].TextStyle = noStyle
 				}
 
 			}
@@ -167,7 +157,13 @@ func (m *Model) updateInputs(msg tea.Msg) tea.Cmd {
 	return tea.Batch(cmds...)
 }
 
-func (m Model) View() string {
+func (m Model) View() tea.View {
+	v := tea.NewView(m.render())
+	v.AltScreen = true
+	return v
+}
+
+func (m Model) render() string {
 	var b strings.Builder
 
 	for i := range m.inputs {

@@ -1,6 +1,7 @@
 package s3file
 
 import (
+	"errors"
 	"fmt"
 	"log"
 	"os"
@@ -35,10 +36,10 @@ func CopyFromS3(bucket, key, filename string) error {
 		if aerr, ok := err.(awserr.Error); ok {
 			switch aerr.Code() {
 			default:
-				return fmt.Errorf(aerr.Error())
+				return errors.New(aerr.Error())
 			}
 		} else {
-			return fmt.Errorf(err.Error())
+			return err
 		}
 	}
 	log.Printf("Downloaded %d bytes; %s to %s", numBytes, key, filename)
@@ -68,10 +69,10 @@ func CopyToS3(bucket, filename, key string) error {
 		if aerr, ok := err.(awserr.Error); ok {
 			switch aerr.Code() {
 			default:
-				return fmt.Errorf(aerr.Error())
+				return errors.New(aerr.Error())
 			}
 		} else {
-			return fmt.Errorf(err.Error())
+			return err
 		}
 	}
 	log.Printf("S3 success %v", result)

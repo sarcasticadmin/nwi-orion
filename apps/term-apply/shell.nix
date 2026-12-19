@@ -6,7 +6,7 @@ with pkgs;
 mkShell {
 
   buildInputs = [
-    go_1_17
+    go_1_26
     awscli2
     gnumake
   ];

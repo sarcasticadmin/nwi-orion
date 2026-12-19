@@ -8,7 +8,7 @@ import (
 
 	gossh "golang.org/x/crypto/ssh"
 
-	"github.com/gliderlabs/ssh"
+	"charm.land/ssh"
 )
 
 func compareKeys(username string, key ssh.PublicKey) bool {

@@ -1,10 +1,8 @@
 package ui
 
 import (
-	"fmt"
-
-	tea "github.com/charmbracelet/bubbletea"
-	"github.com/gliderlabs/ssh"
+	tea "charm.land/bubbletea/v2"
+	"charm.land/ssh"
 	"github.com/nebulaworks/orion/apps/term-apply/pkg/applicant"
 )
 
@@ -18,12 +16,8 @@ func NewTeaManager(applicantManager *applicant.ApplicantManager) *TeaManager {
 	}
 }
 
+// TeaHandler builds the Bubble Tea model for an interactive session. Sessions
+// without a PTY are rejected by middleware before reaching this handler.
 func (t *TeaManager) TeaHandler(s ssh.Session) (tea.Model, []tea.ProgramOption) {
-	_, _, active := s.Pty()
-	if !active {
-		fmt.Println("no active terminal, skipping")
-		return nil, nil
-	}
-	m := InitialModel(t.Appmgr, s.User())
-	return m, []tea.ProgramOption{tea.WithAltScreen()}
+	return InitialModel(t.Appmgr, s.User()), nil
 }
